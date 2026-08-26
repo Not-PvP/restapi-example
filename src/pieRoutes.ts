@@ -1,6 +1,8 @@
 import express, { Router, type Request, type Response } from "express";
 import { pool } from "./db.js";
 import type { Pie } from "./types.js";
+import { validateResource } from "./validate.js";
+import { createPieSchema, updatePieSchema } from "./schemas.js";
 
 export const pieRoutes = Router();
 
@@ -28,7 +30,7 @@ pieRoutes.get("/", async (req: Request, res: Response) => {
 });
 
 // POST
-pieRoutes.post("/", async(req: Request, res: Response) => {
+pieRoutes.post("/", validateResource(createPieSchema), async(req: Request, res: Response) => {
   const { name, crust_type, filling, is_baked, slice_count }: Pie = req.body;
   try {
     const result = await pool.query(
@@ -44,26 +46,54 @@ pieRoutes.post("/", async(req: Request, res: Response) => {
 });
 
 // PUT
-pieRoutes.put('/:id', async(req: Request, res: Response) => {
-  const { id } = req.params;
-  const { name, crust_type, filling, is_baked, slice_count }: Pie = req.body;
-  try {
-    const result = await pool.query(
-      `UPDATE pies
-       SET name = $1, crust_type = $2, filling = $3, is_baked = $4, slice_count = $5
-       WHERE id = $6
-       RETURNING *`,
-      [name, crust_type, filling, is_baked, slice_count, id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Pie not found' });
+pieRoutes.put(
+  "/:id",
+  validateResource(updatePieSchema),
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const { name, crust_type, filling, is_baked, slice_count }: Pie = req.body;
+    try {
+      let query = `UPDATE pies SET`;
+      let i = 1;
+      const presentParams = [];
+      // if name is present, add it to the SQL string
+      if (name) {
+        query += ` name = $${i++} `;
+        presentParams.push(name);
+      }
+
+      if (crust_type) {
+        query += ` crust_type = $${i++} `;
+        presentParams.push(crust_type);
+      }
+
+      if (filling) {
+        query += ` filling = $${i++} `;
+        presentParams.push(filling);
+      }
+
+      if (is_baked) {
+        query += ` is_baked = $${i++} `;
+        presentParams.push(is_baked);
+      }
+
+      if (slice_count) {
+        query += ` slice_count = $${i++} `;
+        presentParams.push(slice_count);
+      }
+
+      query += ` WHERE id = $${i} RETURNING *`;
+      presentParams.push(id);
+      const result = await pool.query(query, presentParams);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Pie not found" });
+      }
+      res.json(result.rows[0]);
+    } catch (error) {
+      res.status(500).json({ error: (error as Error).message });
     }
-    res.json(result.rows[0]);
-  } catch (error) {
-    res.status(500).json({ error: (error as Error).message });
   }
-  
-});
+);
 
 //DELETE
 pieRoutes.delete('/:id', async(req: Request, res: Response) => {
