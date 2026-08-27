@@ -27,3 +27,14 @@ export const updatePieSchema = z.object({
 
 // Automatically infer TypeScript types from the Zod schemas
 export type PieInput = z.infer<typeof pieBodySchema>;
+
+export const authBodySchema = z.object({
+    username: z.string().min(3, "Username must at least be 3 characters"),
+    password: z.string().min(6, "Password must at least be 6 characeters")
+});
+
+export const authRequestSchema = z.object({
+    body: authBodySchema,
+});
+
+export type AuthInput = z.infer<typeof authBodySchema>;

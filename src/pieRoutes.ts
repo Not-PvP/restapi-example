@@ -1,8 +1,8 @@
 import express, { Router, type Request, type Response } from "express";
 import { pool } from "./db.js";
-import type { Pie } from "./types.js";
 import { validateResource } from "./validate.js";
 import { createPieSchema, updatePieSchema } from "./schemas.js";
+import { authenticateToken } from "./authMiddleware.js";
 
 export const pieRoutes = Router();
 
@@ -22,7 +22,7 @@ pieRoutes.get("/", async (req: Request, res: Response) => {
 
     queryText += ' ORDER BY id ASC';
 
-    const result = await pool.query<Pie>(queryText, queryParams);
+    const result = await pool.query(queryText, queryParams);
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
@@ -30,8 +30,8 @@ pieRoutes.get("/", async (req: Request, res: Response) => {
 });
 
 // POST
-pieRoutes.post("/", validateResource(createPieSchema), async(req: Request, res: Response) => {
-  const { name, crust_type, filling, is_baked, slice_count }: Pie = req.body;
+pieRoutes.post("/", authenticateToken, validateResource(createPieSchema), async(req: Request, res: Response) => {
+  const { name, crust_type, filling, is_baked, slice_count } = req.body;
   try {
     const result = await pool.query(
       `INSERT INTO pies (name, crust_type, filling, is_baked, slice_count)
@@ -48,10 +48,11 @@ pieRoutes.post("/", validateResource(createPieSchema), async(req: Request, res: 
 // PUT
 pieRoutes.put(
   "/:id",
+  authenticateToken,
   validateResource(updatePieSchema),
   async (req: Request, res: Response) => {
     const { id } = req.params;
-    const { name, crust_type, filling, is_baked, slice_count }: Pie = req.body;
+    const { name, crust_type, filling, is_baked, slice_count } = req.body;
     try {
       let query = `UPDATE pies SET`;
       let i = 1;
@@ -96,7 +97,7 @@ pieRoutes.put(
 );
 
 //DELETE
-pieRoutes.delete('/:id', async(req: Request, res: Response) => {
+pieRoutes.delete('/:id', authenticateToken, async(req: Request, res: Response) => {
   const { id } = req.params;
   try {
     const result = await pool.query(

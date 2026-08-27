@@ -1,6 +1,7 @@
 import express from 'express';
 import { pieRoutes } from './pieRoutes.js';
 import dotenv from 'dotenv';
+import authRoutes from './authRoutes.js';
 
 dotenv.config();
 
@@ -9,6 +10,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use('/api/pies', pieRoutes);
+app.use('/api/auth', authRoutes);
 
 app.listen(PORT, () => {
   console.log(`Pie API server running on http://localhost:${PORT}`);
