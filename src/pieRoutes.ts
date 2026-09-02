@@ -55,37 +55,23 @@ pieRoutes.put(
     const { name, crust_type, filling, is_baked, slice_count } = req.body;
     try {
       let query = `UPDATE pies SET`;
-      let i = 1;
-      const presentParams = [];
-      // if name is present, add it to the SQL string
-      if (name) {
-        query += ` name = $${i++} `;
-        presentParams.push(name);
-      }
+      const params = { name, crust_type, filling, is_baked, slice_count };
+      const presentParams = Object.fromEntries(
+        Object.entries(params).filter(([_key, value]) => value)
+      );
+      query = Object.entries(presentParams).reduce((acc, [key, _value], i) => {
+        return acc + ` ${key} = $${i + 1} `;
+      }, query);
 
-      if (crust_type) {
-        query += ` crust_type = $${i++} `;
-        presentParams.push(crust_type);
-      }
+      query += ` WHERE id = $${
+        Object.entries(presentParams).length + 1
+      } RETURNING *`;
 
-      if (filling) {
-        query += ` filling = $${i++} `;
-        presentParams.push(filling);
-      }
+      const result = await pool.query(
+        query,
+        Object.values(presentParams).concat(id)
+      );
 
-      if (is_baked) {
-        query += ` is_baked = $${i++} `;
-        presentParams.push(is_baked);
-      }
-
-      if (slice_count) {
-        query += ` slice_count = $${i++} `;
-        presentParams.push(slice_count);
-      }
-
-      query += ` WHERE id = $${i} RETURNING *`;
-      presentParams.push(id);
-      const result = await pool.query(query, presentParams);
       if (result.rows.length === 0) {
         return res.status(404).json({ error: "Pie not found" });
       }
