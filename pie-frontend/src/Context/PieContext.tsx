@@ -10,7 +10,8 @@ interface State {
 type Action =
   | { type: "FETCH_START" }
   | { type: "FETCH_SUCCESS"; payload: Pie[] }
-  | { type: "FETCH_ERROR"; payload: string };
+  | { type: "FETCH_ERROR"; payload: string }
+  | { type: "ADD_PIE"; payload: Pie };
 
 const initialState: State = {
   pies: [],
@@ -26,6 +27,8 @@ const pieReducer = (state: State, action: Action): State => {
       return { ...state, loading: false, pies: action.payload };
     case "FETCH_ERROR":
       return { ...state, loading: false, error: action.payload };
+    case "ADD_PIE":
+      return { ...state, pies: [...state.pies, action.payload]};
     default:
       return state;
   }
